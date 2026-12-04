@@ -17,6 +17,9 @@ jobs:
       - name: Unpack app source
         run: |
           base64 -d thor-ai-source.tar.gz.b64 | tar -xz
+      - name: Set Electron application entry
+        working-directory: THOR-AI-App
+        run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
