@@ -1,0 +1,2 @@
+[functions.council]
+verify_jwt = true
