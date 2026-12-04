@@ -70,6 +70,9 @@ jobs:
       - name: Set Electron application entry
         working-directory: THOR-AI-App
         run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
+      - name: Fix Windows installer configuration
+        working-directory: THOR-AI-App
+        run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.build = p.build || {}; p.build.nsis = p.build.nsis || {}; p.build.nsis.oneClick = false; p.build.nsis.allowToChangeInstallationDirectory = true; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
