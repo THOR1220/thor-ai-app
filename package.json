@@ -4,6 +4,7 @@
   "private": true,
   "description": "THOR AI online app for Android and Windows",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
