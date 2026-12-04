@@ -67,6 +67,9 @@ jobs:
           $bytes = [Convert]::FromBase64String((Get-Content thor-ai-source.tar.gz.b64 -Raw))
           [IO.File]::WriteAllBytes("$PWD/thor-ai-source.tar.gz", $bytes)
           tar -xzf thor-ai-source.tar.gz
+      - name: Set Electron application entry
+        working-directory: THOR-AI-App
+        run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
