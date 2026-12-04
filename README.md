@@ -27,3 +27,5 @@ A push to `main` also starts a build automatically. GitHub Actions usage limits 
 ## Safety and privacy
 
 THOR AI is an educational assistant, not an unrestricted NSFW service. It can discuss difficult and sensitive subjects in an age-appropriate, informative way, but it must not provide instructions that facilitate real-world harm or illegal abuse. Keep this repository private if you want the source to remain private.
+
+Build workflow note: the Android runner installs only platform-tools; the obsolete SDK `tools` package is intentionally excluded.
