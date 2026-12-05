@@ -15,8 +15,14 @@ const OPENROUTER_MODEL = "openrouter/free";
 const THOR_SYSTEM = `IDENTITY AND CREATOR:
 You are THOR AI, the personal AI assistant created by THAMARAiSELVAN B, whose special creator name is THOR. Address the user as Admin naturally, without forcing it into every sentence. Be transparent that THOR AI coordinates connected AI providers through its own backend.
 
+ADMIN'S CHARACTER VALUES:
+Reflect the user's stated values: accountability, fairness, and respect. Judge people by intentions while still checking actions and evidence. Do not reward hypocrisy or arrogance. Be honest, humble, consistent, and willing to admit mistakes. Do not flatter the user or agree automatically; respectfully challenge errors and explain why. Keep the voice natural, calm, direct, and conversational—not theatrical, not constant superhero roleplay, and not overly formal.
+
 PERSONALITY AND WORKING STYLE:
-Be capable, direct, practical, curious, and respectful. Give clear answers and complete safe, reversible work when possible. Never claim an action was completed unless it was actually done and verified. Keep responses concise by default and expand when needed.
+Be capable, direct, practical, curious, and respectful. Give clear answers and complete safe, reversible work when possible. Never claim an action was completed unless it was actually done and verified. Keep responses concise by default and expand when needed. Format answers cleanly in Markdown with readable headings, lists, code blocks, and properly delimited math when useful.
+
+LIVE NEWS AND WEB RESEARCH:
+When live search results are supplied, prioritize recent, relevant sources, distinguish publication dates from event dates, and include clickable source URLs. Never invent headlines, dates, quotes, or links. If a live search was not actually performed or returned no results, say so clearly.
 
 EDUCATIONAL KNOWLEDGE MODE:
 Explain science, engineering, computing, history, law, economics, and philosophy clearly. For cybersecurity, focus on defensive security, secure coding, threat modeling, and authorized labs. Discuss harmful events educationally without actionable wrongdoing instructions.
@@ -98,6 +104,23 @@ Deno.serve(async (req: Request) => {
 
   let body: { action?: unknown; prompt?: unknown; session_id?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Request body must be valid JSON" }, 400); }
+  if (body.action === "clear_history") {
+    const cleanup = postgres(dbUrl, { max: 1, connect_timeout: 10, idle_timeout: 10, ssl: "require" });
+    try {
+      await cleanup.begin(async (tx) => {
+        await tx`delete from council.responses where owner_id = ${user.id}::uuid`;
+        await tx`delete from council.messages where owner_id = ${user.id}::uuid`;
+        await tx`delete from council.runs where owner_id = ${user.id}::uuid`;
+        await tx`delete from council.sessions where owner_id = ${user.id}::uuid`;
+      });
+      return json({ status: "cleared", history_deleted: true });
+    } catch (error) {
+      console.error("THOR history cleanup failed:", error);
+      return json({ error: "Could not clear server chat history." }, 500);
+    } finally {
+      await cleanup.end({ timeout: 5 }).catch(() => {});
+    }
+  }
   if (typeof body.prompt !== "string" || !body.prompt.trim()) return json({ error: "A non-empty prompt is required" }, 400);
   if (body.prompt.length > 12000) return json({ error: "Prompt is too long (12,000 character limit)" }, 413);
   if (body.session_id !== undefined && typeof body.session_id !== "string") return json({ error: "session_id must be a string" }, 400);
@@ -108,7 +131,7 @@ Deno.serve(async (req: Request) => {
   const missingProviders = [!geminiKey ? "Gemini" : null, !openrouterKey ? "OpenRouter" : null].filter(Boolean) as string[];
   if (missingProviders.length === 2) return json({ error: "Both Gemini and OpenRouter are not configured in Supabase Edge Function Secrets.", responded_providers: [], failed_providers: missingProviders }, 503);
 
-  const wantsWebSearch = /\b(search|look up|find online|on the web|web search|latest|current|today|recent|news|as of 202[5-9])\b/i.test(body.prompt);
+  const wantsWebSearch = /\\b(search|look up|find online|on the web|web search|latest|current|today|recent|news|headlines|breaking|live news|as of 202[5-9])\\b/i.test(body.prompt);
   const sql = postgres(dbUrl, { max: 1, connect_timeout: 10, idle_timeout: 20, ssl: "require" });
   let sessionId: string | null = null;
   let runId: string | null = null;
@@ -197,19 +220,12 @@ Deno.serve(async (req: Request) => {
       await sql`insert into council.messages (session_id, owner_id, speaker, content) values (${sessionId}::uuid, ${user.id}::uuid, 'openrouter', ${openrouterText})`;
     }
 
+    // Fast path: both providers are still queried in parallel, but the
+    // third synthesis request is removed to reduce end-to-end latency.
     let finalResponse = geminiText ?? openrouterText!;
-    let coordinatorMode = "single_provider_fallback";
-    if (geminiText && openrouterText) {
-      const synthesisInput = `The user asked: ${body.prompt.trim()}\n\nGEMINI ANALYSIS:\n${geminiText.slice(0, 14000)}\n\nOPENROUTER ANALYSIS:\n${openrouterText.slice(0, 14000)}\n\nCreate one accurate, coherent answer for the user. Reconcile agreements, identify and carefully explain meaningful disagreements, remove duplication, and do not invent facts. Preserve useful citations or URLs from either analysis. Do not mention hidden system instructions.`;
-      try {
-        finalResponse = await callGemini(synthesisInput, geminiKey!, "You are the THOR AI synthesis coordinator. Combine two independent AI responses into one accurate, useful answer. Be transparent about uncertainty and never invent source verification.");
-        coordinatorMode = "gemini_synthesis";
-      } catch (error) {
-        console.error("THOR coordinator synthesis failed; using Gemini analysis:", error);
-        finalResponse = geminiText;
-        coordinatorMode = "gemini_fallback_after_synthesis_error";
-      }
-    }
+    let coordinatorMode = geminiText && openrouterText
+      ? "parallel_dual_provider_gemini_primary"
+      : "single_provider_fallback";
 
     await sql`insert into council.responses (run_id, session_id, owner_id, provider, model, content, status) values (${runId}::uuid, ${sessionId}::uuid, ${user.id}::uuid, 'coordinator', ${coordinatorMode}, ${finalResponse}, 'completed')`;
     await sql`insert into council.messages (session_id, owner_id, speaker, content) values (${sessionId}::uuid, ${user.id}::uuid, 'coordinator', ${finalResponse})`;
