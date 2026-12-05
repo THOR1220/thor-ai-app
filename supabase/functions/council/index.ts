@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
   const missingProviders = [!geminiKey ? "Gemini" : null, !openrouterKey ? "OpenRouter" : null].filter(Boolean) as string[];
   if (missingProviders.length === 2) return json({ error: "Both Gemini and OpenRouter are not configured in Supabase Edge Function Secrets.", responded_providers: [], failed_providers: missingProviders }, 503);
 
-  const wantsWebSearch = /\\b(search|look up|find online|on the web|web search|latest|current|today|recent|news|headlines|breaking|live news|as of 202[5-9])\\b/i.test(body.prompt);
+  const wantsWebSearch = /\b(search|look up|find online|on the web|web search|latest|current|today|recent|news|headlines|breaking|live news|as of 202[5-9])\b/i.test(body.prompt);
   const sql = postgres(dbUrl, { max: 1, connect_timeout: 10, idle_timeout: 20, ssl: "require" });
   let sessionId: string | null = null;
   let runId: string | null = null;
@@ -179,7 +179,7 @@ Deno.serve(async (req: Request) => {
           await sql`update council.runs set status = 'failed', completed_at = now() where id = ${runId}::uuid`;
           return json({ error: "Firecrawl returned no web results. Try a more specific search.", web_search_used: false, session_id: sessionId, run_id: runId }, 502);
         }
-        webContext = results.slice(0, 5).map((item: any) => `Title: ${item.title ?? "Untitled"}\nURL: ${item.url ?? ""}\nSummary: ${(item.description ?? "").slice(0, 1200)}`).join("\n\n");
+        webContext = results.slice(0, 5).map((item: any) => `Title: ${item.title ?? "Untitled"}\nPublished: ${item.publishedDate ?? item.date ?? "Date not supplied"}\nURL: ${item.url ?? ""}\nSummary: ${(item.description ?? "").slice(0, 1200)}`).join("\n\n");
         webSearchUsed = true;
         webSearchStatus = "success";
       } catch (error) {
