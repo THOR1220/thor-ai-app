@@ -141,21 +141,21 @@ function setStatus(message, engine = null) {
 }
 function renderMarkdown(value) {
   const blocks = [];
-  let html = escapeHtml(String(value)).replace(/```([\\w-]*)\\n([\\s\\S]*?)```/g, (_match, language, code) => {
-    const token = `@@CODE${blocks.length}@@`;
-    blocks.push(`<pre class="code-block"><code>${code.trim()}</code></pre>`);
+  let html = escapeHtml(String(value)).replace(/\x60{3}(\w*)\n([\s\S]*?)\x60{3}/g, (_match, language, code) => {
+    const token = "@@CODE" + blocks.length + "@@";
+    blocks.push('<pre class="code-block"><code>' + code.trim() + '</code></pre>');
     return token;
   });
   html = html
     .replace(/^### (.+)$/gm, '<h3>$1</h3>')
     .replace(/^## (.+)$/gm, '<h2>$1</h2>')
     .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-    .replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>')
-    .replace(/\\*(.+?)\\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^ )]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    .replace(/\\n/g, '<br>');
-  blocks.forEach((block, index) => { html = html.replace(`@@CODE${index}@@`, block); });
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
+    .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\n/g, '<br>');
+  blocks.forEach((block, index) => { html = html.replace("@@CODE" + index + "@@", block); });
   return html;
 }
 
