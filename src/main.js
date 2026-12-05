@@ -34,7 +34,7 @@ function renderAuth() {
   app.innerHTML = `
     <main class="auth-wrap">
       <section class="auth-card">
-        <img class="auth-logo" src="/images/thor-logo.webp" alt="THOR" />
+        <img class="auth-logo" src="./thor-logo.webp" alt="THOR" />
         <p class="eyebrow">THE STORM AWAKENS</p>
         <h1>THOR <span>AI</span></h1>
         <p class="muted">Sign in to access your private AI assistant.</p>
@@ -86,7 +86,7 @@ function renderChat() {
   app.innerHTML = `
     <div class="shell">
       <aside class="sidebar">
-        <div class="brand"><img class="brand-mark" src="/images/thor-logo.webp" alt="" /><div><strong>THOR AI</strong><small>GOD OF THUNDER</small></div></div>
+        <div class="brand"><img class="brand-mark" src="./thor-logo.webp" alt="" /><div><strong>THOR AI</strong><small>GOD OF THUNDER</small></div></div>
         <button class="new-chat" id="newChat">＋ New chat</button>
         <div class="side-note"><span class="dot"></span> Secure account session</div>
         <div class="sidebar-bottom">
@@ -103,7 +103,7 @@ function renderChat() {
         </header>
         <section class="conversation" id="conversation">
           <div class="welcome" id="welcome">
-            <img class="welcome-mark" src="/images/thor-logo.webp" alt="THOR" />
+            <img class="welcome-mark" src="./thor-logo.webp" alt="THOR" />
             <p class="eyebrow">DUAL-ENGINE INTELLIGENCE</p>
             <h2>COMMAND THE<br/><span>STORM.</span></h2>
             <p class="muted">Gemini and OpenRouter work together to answer your questions.</p>
@@ -150,7 +150,7 @@ function drawMessages() {
   welcome.style.display = messages.length ? 'none' : 'block';
   list.innerHTML = messages.map(message => `
     <article class="message ${message.role === 'user' ? 'user' : 'assistant'}">
-      <div class="avatar">${message.role === 'user' ? 'A' : '<img src="/images/thor-logo.webp" alt="" />'}</div>
+      <div class="avatar">${message.role === 'user' ? 'A' : '<img src="./thor-logo.webp" alt="" />'}</div>
       <div class="bubble"><div class="message-label">${message.role === 'user' ? 'ADMIN' : 'THOR AI'}</div><div class="message-text">${escapeHtml(message.content)}</div>${message.meta ? `<div class="message-meta">${escapeHtml(message.meta)}</div>` : ''}</div>
     </article>`).join('');
   const conversation = document.querySelector('#conversation');
