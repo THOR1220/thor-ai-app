@@ -18,16 +18,12 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({
 function savedKey() { return currentSession?.user?.id ? `thor-chat-${currentSession.user.id}` : null; }
 function restoreChat() {
   const key = savedKey();
-  if (!key) return;
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
-    activeDiscussionId = saved.sessionId || null;
-    messages = Array.isArray(saved.messages) ? saved.messages : [];
-  } catch { activeDiscussionId = null; messages = []; }
+  if (key) localStorage.removeItem(key);
+  activeDiscussionId = null;
+  messages = [];
 }
 function persistChat() {
-  const key = savedKey();
-  if (key) localStorage.setItem(key, JSON.stringify({ sessionId: activeDiscussionId, messages: messages.slice(-60) }));
+  // Keep chats in memory only; the close handler clears server history.
 }
 
 function renderAuth() {
@@ -143,6 +139,26 @@ function setStatus(message, engine = null) {
   if (status) status.textContent = message;
   if (engineStatus && engine) engineStatus.textContent = engine;
 }
+function renderMarkdown(value) {
+  const blocks = [];
+  let html = escapeHtml(String(value)).replace(/```([\\w-]*)\\n([\\s\\S]*?)```/g, (_match, language, code) => {
+    const token = `@@CODE${blocks.length}@@`;
+    blocks.push(`<pre class="code-block"><code>${code.trim()}</code></pre>`);
+    return token;
+  });
+  html = html
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>')
+    .replace(/\\*(.+?)\\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^ )]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\\n/g, '<br>');
+  blocks.forEach((block, index) => { html = html.replace(`@@CODE${index}@@`, block); });
+  return html;
+}
+
 function drawMessages() {
   const list = document.querySelector('#messageList');
   const welcome = document.querySelector('#welcome');
@@ -151,7 +167,7 @@ function drawMessages() {
   list.innerHTML = messages.map(message => `
     <article class="message ${message.role === 'user' ? 'user' : 'assistant'}">
       <div class="avatar">${message.role === 'user' ? 'A' : '<img src="./thor-logo.webp" alt="" />'}</div>
-      <div class="bubble"><div class="message-label">${message.role === 'user' ? 'ADMIN' : 'THOR AI'}</div><div class="message-text">${escapeHtml(message.content)}</div>${message.meta ? `<div class="message-meta">${escapeHtml(message.meta)}</div>` : ''}</div>
+      <div class="bubble"><div class="message-label">${message.role === 'user' ? 'ADMIN' : 'THOR AI'}</div><div class="message-text">${renderMarkdown(message.content)}</div>${message.meta ? `<div class="message-meta">${escapeHtml(message.meta)}</div>` : ''}</div>
     </article>`).join('');
   const conversation = document.querySelector('#conversation');
   conversation.scrollTop = conversation.scrollHeight;
@@ -176,9 +192,9 @@ async function sendMessage() {
     activeDiscussionId = data.session_id || activeDiscussionId;
     const responders = Array.isArray(data.responded_providers) ? data.responded_providers : [];
     const failed = Array.isArray(data.failed_providers) ? data.failed_providers : [];
-    const meta = responders.length
+    const meta = (responders.length
       ? `Responded: ${responders.join(' + ')}${failed.length ? ` · Unavailable: ${failed.join(', ')}` : ''}`
-      : 'Provider status unavailable';
+      : 'Provider status unavailable') + (data.web_search_used ? ' · Live web search' : '');
     messages[messages.length - 1] = { role: 'assistant', content: data.response || 'No response text was returned.', meta };
     persistChat();
     setStatus(meta, failed.length ? 'PARTIAL' : 'ONLINE');
@@ -192,6 +208,20 @@ async function sendMessage() {
     drawMessages();
   }
 }
+
+window.addEventListener('beforeunload', () => {
+  const key = savedKey();
+  if (key) localStorage.removeItem(key);
+  if (currentSession?.access_token) {
+    fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${currentSession.access_token}` },
+      body: JSON.stringify({ action: 'clear_history' }),
+      keepalive: true
+    }).catch(() => {});
+  }
+});
 
 supabase.auth.getSession().then(({ data }) => {
   currentSession = data.session;
