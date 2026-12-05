@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { App } from '@capacitor/app';
 import './style.css';
 
 const SUPABASE_URL = 'https://clbfsrjkfntohjwtazuh.supabase.co';
@@ -208,6 +209,30 @@ async function sendMessage() {
     drawMessages();
   }
 }
+
+// On Android, clear the current conversation as soon as the app leaves the foreground.
+App.addListener('appStateChange', async ({ isActive }) => {
+  if (isActive) return;
+  const key = savedKey();
+  if (key) localStorage.removeItem(key);
+  activeDiscussionId = null;
+  messages = [];
+  drawMessages();
+  if (!currentSession?.access_token) return;
+  try {
+    await fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${currentSession.access_token}`
+      },
+      body: JSON.stringify({ action: 'clear_history' })
+    });
+  } catch (error) {
+    console.warn('Could not confirm server history cleanup while app was backgrounded.', error);
+  }
+}).catch(error => console.warn('Native app lifecycle listener unavailable.', error));
 
 window.addEventListener('beforeunload', () => {
   const key = savedKey();
