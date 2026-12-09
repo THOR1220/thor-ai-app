@@ -136,7 +136,7 @@ jobs:
           if (-not $icon -and $pkg.build -and $pkg.build.icon) { $icon = $pkg.build.icon }
           if ($icon -is [array]) { $icon = $icon[0] }
           if (-not $icon) {
-            Write-Error "No Windows icon path was declared in package.json; cannot safely resize the configured icon."
+            Write-Error "No Windows icon path was declared in package.json."
             exit 1
           }
           $iconPath = Join-Path $PWD.Path $icon
@@ -144,14 +144,13 @@ jobs:
             Write-Error "Configured icon file not found: $iconPath"
             exit 1
           }
-          "THOR_ICON=$iconPath" >> $env:GITHUB_ENV
           Write-Host "Preparing configured icon: $iconPath"
           python -m pip install --quiet Pillow
           @'
-          import os
+          import sys
           from pathlib import Path
           from PIL import Image
-          path = Path(os.environ["THOR_ICON"])
+          path = Path(sys.argv[1])
           with Image.open(path) as source:
               image = source.convert("RGBA").resize((256, 256), Image.Resampling.LANCZOS)
           if path.suffix.lower() == ".ico":
@@ -159,7 +158,7 @@ jobs:
           else:
               image.save(path)
           print(f"Updated {path} to 256x256 pixels")
-          '@ | python -
+          '@ | python - $iconPath
 
       - name: Build Windows installer
         working-directory: ${{ steps.unpack.outputs.app_dir }}
