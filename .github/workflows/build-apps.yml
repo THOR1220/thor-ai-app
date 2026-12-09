@@ -122,6 +122,45 @@ jobs:
         working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npm install
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Enlarge Windows app icon to 256 pixels
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $icon = $null
+          if ($pkg.build -and $pkg.build.win -and $pkg.build.win.icon) { $icon = $pkg.build.win.icon }
+          if (-not $icon -and $pkg.build -and $pkg.build.icon) { $icon = $pkg.build.icon }
+          if ($icon -is [array]) { $icon = $icon[0] }
+          if (-not $icon) {
+            Write-Error "No Windows icon path was declared in package.json; cannot safely resize the configured icon."
+            exit 1
+          }
+          $iconPath = Join-Path $PWD.Path $icon
+          if (-not (Test-Path $iconPath)) {
+            Write-Error "Configured icon file not found: $iconPath"
+            exit 1
+          }
+          "THOR_ICON=$iconPath" >> $env:GITHUB_ENV
+          Write-Host "Preparing configured icon: $iconPath"
+          python -m pip install --quiet Pillow
+          @'
+          import os
+          from pathlib import Path
+          from PIL import Image
+          path = Path(os.environ["THOR_ICON"])
+          with Image.open(path) as source:
+              image = source.convert("RGBA").resize((256, 256), Image.Resampling.LANCZOS)
+          if path.suffix.lower() == ".ico":
+              image.save(path, format="ICO", sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
+          else:
+              image.save(path)
+          print(f"Updated {path} to 256x256 pixels")
+          '@ | python -
+
       - name: Build Windows installer
         working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npm run dist:win
