@@ -14,45 +14,68 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack app source
+
+      - name: Unpack app source and locate package.json
+        id: unpack
+        shell: bash
         run: |
           base64 -d thor-ai-source.tar.gz.b64 | tar -xz
-      - name: Set Electron application entry
-        working-directory: THOR-AI-App
-        run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
+          PACKAGE_JSON="$(find . -type f -name package.json -not -path '*/node_modules/*' | sort | head -n 1)"
+          if [ -z "$PACKAGE_JSON" ]; then
+            echo "Could not find package.json after extracting the app archive."
+            find . -maxdepth 3 -type f | sort | head -n 100
+            exit 1
+          fi
+          APP_DIR="$(dirname "$PACKAGE_JSON")"
+          echo "App source found at: $APP_DIR"
+          echo "app_dir=$APP_DIR" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+
+      - name: Set Electron application entry
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
+        run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
+
       - name: Install dependencies
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npm install
+
       - name: Build web app
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npm run build
+
       - name: Create Android project
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npx cap add android
+
       - name: Sync Android project
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npx cap sync android
+
       - name: Accept Android SDK licences
         run: yes | sdkmanager --licenses >/dev/null || true
+
       - name: Build debug APK
-        working-directory: THOR-AI-App/android
+        working-directory: ${{ steps.unpack.outputs.app_dir }}/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: THOR-AI-Android-APK
-          path: THOR-AI-App/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.unpack.outputs.app_dir }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -61,30 +84,51 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack app source
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unpack app source and locate package.json
+        id: unpack
         shell: pwsh
         run: |
           $bytes = [Convert]::FromBase64String((Get-Content thor-ai-source.tar.gz.b64 -Raw))
           [IO.File]::WriteAllBytes("$PWD/thor-ai-source.tar.gz", $bytes)
           tar -xzf thor-ai-source.tar.gz
+          $packageFile = Get-ChildItem -Path . -Filter package.json -Recurse -File |
+            Where-Object { $_.FullName -notmatch '[\\/]node_modules[\\/]' } |
+            Sort-Object FullName |
+            Select-Object -First 1
+          if (-not $packageFile) {
+            Write-Error "Could not find package.json after extracting the app archive."
+            Get-ChildItem -Path . -Recurse -File | Select-Object -First 100 -ExpandProperty FullName
+            exit 1
+          }
+          $appDir = [IO.Path]::GetRelativePath($PWD.Path, $packageFile.DirectoryName)
+          if ([string]::IsNullOrWhiteSpace($appDir)) { $appDir = "." }
+          Write-Host "App source found at: $appDir"
+          "app_dir=$appDir" >> $env:GITHUB_OUTPUT
+
       - name: Set Electron application entry
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
+
       - name: Fix Windows installer configuration
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.build = p.build || {}; p.build.nsis = p.build.nsis || {}; p.build.nsis.oneClick = false; p.build.nsis.allowToChangeInstallationDirectory = true; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+
       - name: Install dependencies
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npm install
+
       - name: Build Windows installer
-        working-directory: THOR-AI-App
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npm run dist:win
+
       - uses: actions/upload-artifact@v4
         with:
           name: THOR-AI-Windows-EXE
-          path: THOR-AI-App/release/*.exe
+          path: ${{ steps.unpack.outputs.app_dir }}/release/*.exe
           if-no-files-found: error
           retention-days: 14
