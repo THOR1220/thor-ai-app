@@ -162,7 +162,11 @@ jobs:
 
       - name: Build Windows installer
         working-directory: ${{ steps.unpack.outputs.app_dir }}
-        run: npm run dist:win
+        shell: pwsh
+        run: |
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win nsis --publish never
 
       - uses: actions/upload-artifact@v4
         with:
