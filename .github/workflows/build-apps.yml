@@ -43,6 +43,9 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Apply THOR interface refresh
+        run: node apply-thor-ui-patch.cjs "${{ steps.unpack.outputs.app_dir }}"
+
       - name: Set Electron application entry
         working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
@@ -109,6 +112,9 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($appDir)) { $appDir = "." }
           Write-Host "App source found at: $appDir"
           "app_dir=$appDir" >> $env:GITHUB_OUTPUT
+
+      - name: Apply THOR interface refresh
+        run: node apply-thor-ui-patch.cjs "${{ steps.unpack.outputs.app_dir }}"
 
       - name: Set Electron application entry
         working-directory: ${{ steps.unpack.outputs.app_dir }}
