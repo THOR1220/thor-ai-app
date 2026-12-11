@@ -80,6 +80,22 @@ jobs:
           [IO.File]::WriteAllBytes("$PWD/thor-ai-source.tar.gz", $bytes)
           tar -xzf thor-ai-source.tar.gz
 
+      - name: Inspect actual UI source before packaging
+        shell: pwsh
+        run: |
+          Write-Host "=== SOURCE FILE INVENTORY ==="
+          Get-ChildItem -Recurse -File | Where-Object {
+            $_.FullName -notmatch '\\(node_modules|\.git|dist|build)\\' -and
+            $_.Extension -match '^\.(html|js|jsx|ts|tsx|css|scss|json|svg|png|ico)$'
+          } | ForEach-Object { $_.FullName.Substring($PWD.Path.Length + 1) }
+          Write-Host "=== LEGACY UI MARKERS ==="
+          $files = Get-ChildItem -Recurse -File | Where-Object {
+            $_.FullName -notmatch '\\(node_modules|\.git|dist|build)\\' -and
+            $_.Extension -match '^\.(html|js|jsx|ts|tsx|css|scss)$'
+          }
+          $files | Select-String -Pattern 'OpenRouter Free models|OpenRouter Free Router|COMMAND THE|STORM\.|THOR AI logo|THOR Assistant|provider|model' |
+            ForEach-Object { "$($_.Path.Substring($PWD.Path.Length + 1)):$($_.LineNumber): $($_.Line.Trim())" }
+
       - name: Set Electron application entry
         run: node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.main = "electron/main.cjs"; fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
 
