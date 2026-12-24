@@ -2,14 +2,17 @@ const fs=require('node:fs');const path=require('node:path');
 const root=path.join(process.cwd(),'android');
 const manifest=path.join(root,'app/src/main/AndroidManifest.xml');
 let xml=fs.readFileSync(manifest,'utf8');
-if(!xml.includes('android.intent.action.SEND')) {
+if(!xml.includes('android.intent.action.SEND')){
  const filters=`
         <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/></intent-filter>
         <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="video/*"/></intent-filter>
         <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="application/pdf"/></intent-filter>`;
- xml=xml.replace(/(<activity[^>]*android:name="\.MainActivity"[^>]*>)/,'$1'+filters);fs.writeFileSync(manifest,xml);
+ xml=xml.replace(/(<activity[^>]*android:name="\.MainActivity"[^>]*>)/,'$1'+filters);
 }
+if(!xml.includes('android.permission.RECORD_AUDIO'))xml=xml.replace('<application','<uses-permission android:name="android.permission.RECORD_AUDIO"/><application');
+if(!xml.includes('android.permission.INTERNET'))xml=xml.replace('<application','<uses-permission android:name="android.permission.INTERNET"/><application');
+fs.writeFileSync(manifest,xml);
 const javaRoot=path.join(root,'app/src/main/java/in/thamaraiselvan/arivuai');fs.mkdirSync(javaRoot,{recursive:true});
 fs.writeFileSync(path.join(javaRoot,'ArivuBridgePlugin.java'),`package in.thamaraiselvan.arivuai;
 import android.content.Intent;import android.net.Uri;import android.database.Cursor;import android.provider.OpenableColumns;
@@ -27,5 +30,10 @@ import java.io.File;import java.io.FileOutputStream;import java.io.InputStream;
  }
 }`);
 const activity=path.join(javaRoot,'MainActivity.java');if(!fs.existsSync(activity))throw new Error('MainActivity.java not found: '+activity);
-let s=fs.readFileSync(activity,'utf8');if(!s.includes('ArivuBridgePlugin')){s=s.replace(/(package in\.thamaraiselvan\.arivuai;)/,'$1\\nimport in.thamaraiselvan.arivuai.ArivuBridgePlugin;');s=s.replace(/(public class MainActivity extends BridgeActivity\\s*\\{)/,'$1\\n @Override public void onCreate(android.os.Bundle savedInstanceState){registerPlugin(ArivuBridgePlugin.class);super.onCreate(savedInstanceState); }');fs.writeFileSync(activity,s);}
+let s=fs.readFileSync(activity,'utf8');
+if(!s.includes('ArivuBridgePlugin')){
+ s=s.replace('package in.thamaraiselvan.arivuai;','package in.thamaraiselvan.arivuai;\\nimport in.thamaraiselvan.arivuai.ArivuBridgePlugin;');
+ s=s.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\\n @Override public void onCreate(android.os.Bundle savedInstanceState){registerPlugin(ArivuBridgePlugin.class);super.onCreate(savedInstanceState); }');
+ fs.writeFileSync(activity,s);
+}
 console.log('ARIVU Android share receiver installed.');
