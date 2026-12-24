@@ -119,7 +119,9 @@ fs.appendFileSync(cssFile, css);
 fs.appendFileSync(cssFile, [
   'html,body{min-height:100%;margin:0}',
   'body{position:relative;isolation:isolate;background:#001508!important}',
-  "body::before{content:'';position:fixed;z-index:-1;inset:-28%;pointer-events:none;background:url('/assets/thor-background.jpg') center center/cover no-repeat;transform:rotate(90deg) scale(1.12);transform-origin:center center}",
+  "body::before{content:'';position:fixed;z-index:0;inset:-28%;pointer-events:none;background:url('/assets/thor-background.jpg') center center/cover no-repeat;transform:rotate(90deg) scale(1.12);transform-origin:center center}",
+  '.shell{position:relative;z-index:1}',
+  '@media(max-width:700px){.shell{display:block!important;width:100vw;height:100dvh;min-height:100dvh}.sidebar{display:none!important}.main{width:100vw;height:100dvh;min-height:100dvh}.composer-wrap{width:100%;max-width:none}.conversation{padding-left:14px;padding-right:14px}}',
   '.brand-mark,.welcome-mark,.mark,.avatar,.app-logo,.logo,.brand-logo{border-radius:50%!important;overflow:hidden!important;aspect-ratio:1/1}',
   '.brand-mark img,.welcome-mark img,.mark img,.avatar img,.app-logo img,.logo img,.brand-logo img,.brand img[alt*=logo i],img.app-icon,img.logo{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;border-radius:50%!important}',
   '.brand-mark,.welcome-mark,.mark,.app-logo,.logo,.brand-logo{display:grid;place-items:center}',
