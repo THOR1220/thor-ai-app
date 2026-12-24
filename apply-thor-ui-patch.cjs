@@ -114,4 +114,16 @@ const css = [
 ''
 ].join('\n');
 fs.appendFileSync(cssFile, css);
+
+// Mobile portrait layout, rotated Thor background, and circular logo treatment.
+fs.appendFileSync(cssFile, [
+  'html,body{min-height:100%;margin:0}',
+  'body{position:relative;isolation:isolate;background:#001508!important}',
+  "body::before{content:'';position:fixed;z-index:-1;inset:-28%;pointer-events:none;background:url('/assets/thor-background.jpg') center center/cover no-repeat;transform:rotate(90deg) scale(1.12);transform-origin:center center}",
+  '.brand-mark,.welcome-mark,.mark,.avatar,.app-logo,.logo,.brand-logo{border-radius:50%!important;overflow:hidden!important;aspect-ratio:1/1}',
+  '.brand-mark img,.welcome-mark img,.mark img,.avatar img,.app-logo img,.logo img,.brand-logo img,.brand img[alt*=logo i],img.app-icon,img.logo{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;border-radius:50%!important}',
+  '.brand-mark,.welcome-mark,.mark,.app-logo,.logo,.brand-logo{display:grid;place-items:center}',
+  '@media (max-width:700px){html,body,#app{width:100%;min-height:100dvh;overflow-x:hidden}body::before{inset:-35%;transform:rotate(90deg) scale(1.2)}.app,.shell,.layout{min-height:100dvh;max-height:none;width:100%;border-radius:0}.main,.conversation{min-height:0}.conversation{padding-bottom:env(safe-area-inset-bottom,0px)}}',
+  ''
+].join('\\n'));
 console.log('THOR UI patch applied successfully.');
