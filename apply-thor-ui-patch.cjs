@@ -123,6 +123,7 @@ fs.appendFileSync(cssFile, [
   '.brand-mark,.welcome-mark,.mark,.avatar,.app-logo,.logo,.brand-logo{border-radius:50%!important;overflow:hidden!important;aspect-ratio:1/1}',
   '.brand-mark img,.welcome-mark img,.mark img,.avatar img,.app-logo img,.logo img,.brand-logo img,.brand img[alt*=logo i],img.app-icon,img.logo{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;border-radius:50%!important}',
   '.brand-mark,.welcome-mark,.mark,.app-logo,.logo,.brand-logo{display:grid;place-items:center}',
+  ".brand-mark,.welcome-mark,.mark,.app-logo,.logo,.brand-logo{background-image:url('/assets/thor-logo.png');background-position:center;background-size:cover;background-repeat:no-repeat}",
   '@media (max-width:700px){html,body,#app{width:100%;min-height:100dvh;overflow-x:hidden}body::before{inset:-35%;transform:rotate(90deg) scale(1.2)}.app,.shell,.layout{min-height:100dvh;max-height:none;width:100%;border-radius:0}.main,.conversation{min-height:0}.conversation{padding-bottom:env(safe-area-inset-bottom,0px)}}',
   ''
 ].join('\n'));
