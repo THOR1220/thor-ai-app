@@ -29,11 +29,22 @@ import java.io.File;import java.io.FileOutputStream;import java.io.InputStream;
   }call.resolve(out);
  }
 }`);
-const activity=path.join(javaRoot,'MainActivity.java');if(!fs.existsSync(activity))throw new Error('MainActivity.java not found: '+activity);
-let s=fs.readFileSync(activity,'utf8');
-if(!s.includes('ArivuBridgePlugin')){
- s=s.replace('package in.thamaraiselvan.arivuai;','package in.thamaraiselvan.arivuai;\nimport in.thamaraiselvan.arivuai.ArivuBridgePlugin;');
- s=s.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\n @Override public void onCreate(android.os.Bundle savedInstanceState){registerPlugin(ArivuBridgePlugin.class);super.onCreate(savedInstanceState); }');
- fs.writeFileSync(activity,s);
+const activity=path.join(javaRoot,'MainActivity.java');
+const mainActivity = `package in.thamaraiselvan.arivuai;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+ @Override
+ public void onCreate(android.os.Bundle savedInstanceState) {
+  registerPlugin(ArivuBridgePlugin.class);
+  super.onCreate(savedInstanceState);
+ }
+ @Override
+ protected void onNewIntent(android.content.Intent intent) {
+  super.onNewIntent(intent);
+  setIntent(intent);
+ }
 }
+`;
+fs.writeFileSync(activity,mainActivity);
 console.log('ARIVU Android share receiver installed.');
