@@ -146,6 +146,49 @@ jobs:
         working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npx cap sync android
 
+      - name: Apply THOR round launcher icon after Capacitor sync
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import re, shutil
+          root = Path("android/app/src/main/res")
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          source = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher_round"', source)
+          if 'android:roundIcon=' in source:
+              source = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', source)
+          else:
+              source = source.replace('<application ', '<application android:roundIcon="@mipmap/ic_launcher_round" ', 1)
+          manifest.write_text(source)
+          logo = Path("public/assets/thor-logo.png")
+          if not logo.exists():
+              raise SystemExit("THOR portrait logo missing")
+          sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+          with Image.open(logo) as image:
+              image = image.convert("RGBA")
+              for folder, size in sizes.items():
+                  dest = root / folder / "ic_launcher_round.png"
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  image.resize((size,size), Image.Resampling.LANCZOS).save(dest)
+              foreground = root / "drawable-nodpi/thor_launcher_foreground.png"
+              foreground.parent.mkdir(parents=True, exist_ok=True)
+              image.save(foreground)
+          adaptive = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@android:color/black" />
+            <foreground android:drawable="@drawable/thor_launcher_foreground" />
+          </adaptive-icon>
+          '''
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              dest = root / "mipmap-anydpi-v26" / name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_text(adaptive)
+          print("Applied THOR launcher icons after Capacitor sync")
+          PY
+
       - name: Accept Android SDK licences
         run: yes | sdkmanager --licenses >/dev/null || true
 
