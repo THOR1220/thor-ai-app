@@ -62,6 +62,22 @@ jobs:
         working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npx cap add android
 
+      - name: Set Android app to portrait mobile layout
+        working-directory: ${{ steps.unpack.outputs.app_dir }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml was not generated")
+          source = manifest.read_text()
+          if 'android:screenOrientation=' not in source:
+              source = source.replace('<activity ', '<activity android:screenOrientation="portrait" ', 1)
+          manifest.write_text(source)
+          print("Android orientation locked to portrait")
+          PY
+
       - name: Sync Android project
         working-directory: ${{ steps.unpack.outputs.app_dir }}
         run: npx cap sync android
