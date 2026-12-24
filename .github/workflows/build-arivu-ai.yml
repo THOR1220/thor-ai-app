@@ -38,6 +38,8 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Configure Android camera and sharing
+        run: node android-setup.cjs
       - name: Accept Android SDK licences
         run: yes | sdkmanager --licenses >/dev/null || true
       - name: Build debug APK
