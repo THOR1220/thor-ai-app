@@ -125,6 +125,21 @@ jobs:
               source = source.replace('<application ', '<application android:roundIcon="@mipmap/ic_launcher_round" ', 1)
           manifest.write_text(source)
           print("Created circular Android launcher icons")
+          import shutil
+          foreground = Path("android/app/src/main/res/drawable-nodpi/thor_launcher_foreground.png")
+          foreground.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(logo, foreground)
+          adaptive = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/black" />
+              <foreground android:drawable="@drawable/thor_launcher_foreground" />
+          </adaptive-icon>
+          """
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              target = Path("android/app/src/main/res/mipmap-anydpi-v26") / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_text(adaptive)
+          print("Connected Thor portrait to Android adaptive and round launcher icons")
           PY
 
       - name: Sync Android project
