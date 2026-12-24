@@ -125,5 +125,5 @@ fs.appendFileSync(cssFile, [
   '.brand-mark,.welcome-mark,.mark,.app-logo,.logo,.brand-logo{display:grid;place-items:center}',
   '@media (max-width:700px){html,body,#app{width:100%;min-height:100dvh;overflow-x:hidden}body::before{inset:-35%;transform:rotate(90deg) scale(1.2)}.app,.shell,.layout{min-height:100dvh;max-height:none;width:100%;border-radius:0}.main,.conversation{min-height:0}.conversation{padding-bottom:env(safe-area-inset-bottom,0px)}}',
   ''
-].join('\\n'));
+].join('\n'));
 console.log('THOR UI patch applied successfully.');
