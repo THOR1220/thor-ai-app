@@ -32,8 +32,8 @@ import java.io.File;import java.io.FileOutputStream;import java.io.InputStream;
 const activity=path.join(javaRoot,'MainActivity.java');if(!fs.existsSync(activity))throw new Error('MainActivity.java not found: '+activity);
 let s=fs.readFileSync(activity,'utf8');
 if(!s.includes('ArivuBridgePlugin')){
- s=s.replace('package in.thamaraiselvan.arivuai;','package in.thamaraiselvan.arivuai;\\nimport in.thamaraiselvan.arivuai.ArivuBridgePlugin;');
- s=s.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\\n @Override public void onCreate(android.os.Bundle savedInstanceState){registerPlugin(ArivuBridgePlugin.class);super.onCreate(savedInstanceState); }');
+ s=s.replace('package in.thamaraiselvan.arivuai;','package in.thamaraiselvan.arivuai;\nimport in.thamaraiselvan.arivuai.ArivuBridgePlugin;');
+ s=s.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\n @Override public void onCreate(android.os.Bundle savedInstanceState){registerPlugin(ArivuBridgePlugin.class);super.onCreate(savedInstanceState); }');
  fs.writeFileSync(activity,s);
 }
 console.log('ARIVU Android share receiver installed.');
