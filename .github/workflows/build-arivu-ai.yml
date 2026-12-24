@@ -1,0 +1,53 @@
+name: Build ARIVU AI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arivu-ai]
+    paths:
+      - "arivu-ai/**"
+      - ".github/workflows/build-arivu-ai.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: அறிவு AI Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: arivu-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install dependencies
+        run: npm install
+      - name: Build Tamil app
+        run: npm run build
+      - name: Create Android project
+        run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Accept Android SDK licences
+        run: yes | sdkmanager --licenses >/dev/null || true
+      - name: Build debug APK
+        working-directory: arivu-ai/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARIVU-AI-Android-APK
+          path: arivu-ai/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
