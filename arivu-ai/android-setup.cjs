@@ -24,7 +24,7 @@ import java.io.File;import java.io.FileOutputStream;import java.io.InputStream;
   Uri uri=intent==null?null:(Uri)intent.getParcelableExtra(Intent.EXTRA_STREAM);
   if(uri!=null){String mime=getContext().getContentResolver().getType(uri);out.put("mimeType",mime==null?"application/octet-stream":mime);String name="பகிரப்பட்ட-கோப்பு";
    try(Cursor c=getContext().getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int i=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(i>=0)name=c.getString(i);}}catch(Exception ignored){}
-   try(InputStream in=getContext().getContentResolver().openInputStream(uri)){File target=File.createTempFile("arivu-share-",".bin",getContext().getCacheDir());try(FileOutputStream outFile=new FileOutputStream(target)){byte[] buf=new byte[8192];int n;long total=0;while((n=in.read(buf))>0){total+=n;if(total>100L*1024*1024)throw new Exception("கோப்பு 100 MB-ஐ விட பெரியது");outFile.write(buf,0,n);}}out.put("fileUrl",getBridge().getLocalUrl(target.getAbsolutePath()));out.put("fileName",name);}
+   try(InputStream in=getContext().getContentResolver().openInputStream(uri)){File target=File.createTempFile("arivu-share-",".bin",getContext().getCacheDir());try(FileOutputStream outFile=new FileOutputStream(target)){byte[] buf=new byte[8192];int n;long total=0;while((n=in.read(buf))>0){total+=n;if(total>100L*1024*1024)throw new Exception("கோப்பு 100 MB-ஐ விட பெரியது");outFile.write(buf,0,n);}}out.put("filePath",target.getAbsolutePath());out.put("fileName",name);}
    catch(Exception e){call.reject("பகிரப்பட்ட கோப்பைப் படிக்க முடியவில்லை: "+e.getMessage());return;}
   }call.resolve(out);
  }
