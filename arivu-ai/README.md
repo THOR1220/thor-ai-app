@@ -23,3 +23,6 @@ GitHub Actions-ல் Build ARIVU AI Android APK workflow இயங்கும�
 
 ## தனியுரிமை
 கேமரா/ஒலிவாங்கி அனுமதிகள் Android-இல் கேட்கப்படும். பகிரப்பட்ட கோப்புகள் பகிர்வு நடவடிக்கைக்குப் பிறகே செயலிக்கு வழங்கப்படும். மற்ற செயலிகளின் உள்ளடக்கங்களைப் பின்னணியில் படிக்காது.
+
+
+Android build script updated to generate a valid Java MainActivity and refresh shared-content intents.
