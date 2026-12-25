@@ -6,8 +6,8 @@ const ArivuBridge = registerPlugin('ArivuBridge');
 const app = document.querySelector('#app');
 app.innerHTML = `
 <main class="shell">
-<header class="topbar"><div class="brandmark">அ</div><div><h1>அறிவு AI</h1><p>அப்பாவுக்கான தமிழ் அறிவுத் துணை</p></div><button class="icon-btn" id="settings" aria-label="அமைப்புகள்">⚙</button></header>
-<section class="welcome" id="welcome"><div class="hello">வணக்கம் அப்பா!</div><h2>இன்று என்ன தெரிந்துகொள்ள விரும்புகிறீர்கள்?</h2><p>கேள்வி கேளுங்கள், படம் எடுங்கள் அல்லது காணொளியைப் பகிருங்கள்.</p><div class="quick-grid">
+<header class="topbar"><div class="brandmark"><img src="/assets/kubera-logo.png" alt="குபேரர்" /></div><div><h1>அறிவு AI</h1><p>அப்பாவுக்கான தமிழ் அறிவுத் துணை</p></div><button class="icon-btn" id="settings" aria-label="அமைப்புகள்">⚙</button></header>
+<section class="welcome" id="welcome"><div class="hello">வணக்கம் அப்பா!</div><h2>இன்று என்ன தெரிந்துகொள்ள விரும்புகிறீர்கள்?</h2><p>தமிழில் கேளுங்கள். படம், காணொளி அல்லது செய்தியைப் பகிர்ந்து விளக்கம் பெறுங்கள்.</p><div class="quick-grid">
 <button class="quick" data-prompt="இந்தச் செய்தி உண்மையா?">📰<span>செய்தி உண்மையா?</span></button>
 <button class="quick" data-prompt="இந்தப் படத்தில் என்ன இருக்கிறது?">📷<span>படத்தை விளக்கு</span></button>
 <button class="quick" data-prompt="இதை எளிய தமிழில் விளக்குங்கள்">💡<span>எளிய விளக்கம்</span></button>
