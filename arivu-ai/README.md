@@ -26,3 +26,5 @@ GitHub Actions-ல் Build ARIVU AI Android APK workflow இயங்கும�
 
 
 Android build script updated to generate a valid Java MainActivity and refresh shared-content intents.
+
+Native shared-file handling now uses Capacitor's file URL conversion.
