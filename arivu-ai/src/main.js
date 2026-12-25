@@ -1,6 +1,6 @@
 import './style.css';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const ArivuBridge = registerPlugin('ArivuBridge');
 const app = document.querySelector('#app');
@@ -34,5 +34,5 @@ try{const form=new FormData();form.append('question',question||'இந்தக�
 $('send').onclick=()=>send();$('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});document.querySelectorAll('.quick').forEach(b=>b.onclick=()=>send(b.dataset.prompt));
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang='ta-IN';recognition.interimResults=false;recognition.onresult=e=>$('question').value=e.results[0][0].transcript;recognition.onerror=()=>addMessage('குரல் உள்ளீடு கிடைக்கவில்லை. Gboard குரல் உள்ளீட்டைப் பயன்படுத்தலாம்.','meta');$('mic').onclick=()=>{try{recognition.start();}catch{}};}else{$('mic').onclick=()=>addMessage('இந்தச் சாதனத்தில் குரல் உள்ளீடு கிடைக்கவில்லை. Gboard குரல் அல்லது கையெழுத்து உள்ளீட்டைப் பயன்படுத்தலாம்.','meta');}
 $('settings').onclick=()=>{$('api-url').value=apiUrl();$('settings-dialog').showModal();};$('close-settings').onclick=()=>$('settings-dialog').close();$('save-settings').onclick=()=>{localStorage.setItem(API_KEY,$('api-url').value.trim());$('settings-dialog').close();addMessage('சேவையக முகவரி சேமிக்கப்பட்டது.','meta');};
-async function receiveShare(){try{const shared=await ArivuBridge.getSharedContent();if(shared?.text)$('question').value=shared.text;if(shared?.fileUrl){const response=await fetch(shared.fileUrl);const blob=await response.blob();setFile(new File([blob],shared.fileName||'பகிரப்பட்ட-கோப்பு',{type:shared.mimeType||blob.type}),blob);addMessage('பகிரப்பட்ட உள்ளடக்கம் பெறப்பட்டது. கேள்வியை எழுதி அனுப்புங்கள்.','meta');}}catch{}}
+async function receiveShare(){try{const shared=await ArivuBridge.getSharedContent();if(shared?.text)$('question').value=shared.text;if(shared?.filePath){const response=await fetch(Capacitor.convertFileSrc(shared.filePath));const blob=await response.blob();setFile(new File([blob],shared.fileName||'பகிரப்பட்ட-கோப்பு',{type:shared.mimeType||blob.type}),blob);addMessage('பகிரப்பட்ட உள்ளடக்கம் பெறப்பட்டது. கேள்வியை எழுதி அனுப்புங்கள்.','meta');}}catch{}}
 receiveShare();document.addEventListener('visibilitychange',()=>{if(!document.hidden)receiveShare();});
